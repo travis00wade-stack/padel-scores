@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Padel score sheet</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Free padel scorecard with rotating partners, automatic match schedule and live leaderboard. No account needed.">
+<meta name="theme-color" content="#1a56c4">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Padel">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:Barlow;font-weight:500;src:url(barlow-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:700;src:url(barlow-700.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:800;src:url(barlow-800.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1730);--ink:light-dark(#10203f,#eef3ff);--soft:light-dark(#53617c,#a9b8d8);--track:light-dark(#e4ebf8,#1b2c50);--bar:light-dark(#1d5fd1,#4f8cf5);--court:#1a56c4;--ball:#dcf247}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:32px;line-height:1.05;font-weight:800;overflow-wrap:anywhere}h2{font-size:25px;line-height:1.1;font-weight:800}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;cursor:pointer;min-height:44px;touch-action:manipulation;border-radius:4px;padding:0 16px;font-weight:700;background:var(--track)}
+button.main{background:var(--court);color:#fff}
+button.link{background:none;color:var(--soft);padding:0 4px;text-decoration:underline}
+:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+input,select,textarea{width:100%;min-height:46px;padding:9px 11px;border:2px solid var(--soft);border-radius:4px;background:var(--bg)}
+label{display:block;font-weight:700}label input,label select,label textarea{margin-top:4px;font-weight:500}
+header{background:var(--court);color:#fff;padding:calc(18px + env(safe-area-inset-top)) max(16px,4vw) 14px}
+#lead{margin-top:6px;font-size:18px}
+nav{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);background:var(--court);padding:env(safe-area-inset-top) max(16px,4vw) 0}
+nav button{background:none;color:#fff;border-radius:0;padding:0;border-bottom:4px solid transparent}
+nav button[aria-pressed=true]{border-color:var(--ball)}nav :focus-visible{outline-color:var(--ball);outline-offset:-4px}
+main{max-width:720px;margin:auto;padding:22px max(16px,4vw) calc(48px + env(safe-area-inset-bottom))}
+.note{color:var(--soft);font-size:15px;margin-top:6px}
+.match{margin-top:20px}.top{display:flex;justify-content:space-between;align-items:center;font-weight:700}.top div{display:flex;gap:10px}
+.court{display:grid;grid-template-columns:1fr 1fr;background:var(--court);color:#fff;border:3px solid #fff;outline:3px solid var(--court);margin:3px}
+.side{padding:14px 8px;text-align:center}.side+.side{border-left:3px dashed #fff}
+.names{font-weight:700;font-size:17px;line-height:1.2}.names span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin-top:8px}
+.step button{background:#fff;color:#10203f;border-radius:50%;font-size:24px;line-height:1;padding:0}.step .plus{background:var(--ball)}
+.step output{font-size:42px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:24px 88px 1fr 46px;gap:8px;align-items:center;margin-top:14px}
+.row b{font-weight:800;overflow:hidden;text-overflow:ellipsis}.row .val{text-align:right;font-size:20px}
+.track{height:26px;background:var(--track)}.fill{height:100%;background:var(--bar);transition:width .3s}
+.first .fill{background:var(--ball);box-shadow:inset 0 0 0 2px #10203f}
+.sub{grid-column:3/5;font-size:14px;color:var(--soft);margin-top:-6px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+ol{margin:8px 0 0;padding-left:22px}li{margin-top:6px}.how{margin-top:28px;padding-top:18px;border-top:2px solid var(--track)}
+form{display:grid;gap:16px;margin-top:16px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end}
+dialog{border:0;border-radius:8px;padding:20px;width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
+.err{color:light-dark(#b3142a,#ff9aa6);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1 id="title">Padel score sheet</h1><p id="lead" aria-live="polite"></p></header>
+<nav><button id="t-scores">Scores</button><button id="t-board">Leaderboard</button><button id="t-setup">New session</button></nav>
+<main>
+<section id="scores"><h2>Games won per match</h2><p class="note" id="count"></p><div id="list"></div>
+<div class="acts"><button id="add">Add match</button><button class="main share">Share scores</button></div></section>
+<section id="board"><h2>Average games won per match</h2><div id="rows"></div>
+<div class="acts"><button class="main share">Share scores</button><button id="reset">Clear all scores</button></div>
+<div class="how"><h2>How the winner is decided</h2><ol><li>Each player gets the games their team won in every match.</li><li>Divide by matches played. The highest average wins.</li><li>If tied, the better win rate wins. A draw counts as half a win.</li><li>If still tied, the better average game difference wins.</li></ol></div></section>
+<section id="setup"><h2>New session</h2><p class="note">Add your players and the app works out the matches, rotating partners.</p>
+<form id="form"><label>Session name<input id="f-name" maxlength="60" value="Padel session"></label>
+<label>Players, one per line<textarea id="f-players" rows="8" placeholder="At least 4 names"></textarea></label>
+<div class="two"><label>Courts<select id="f-courts"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label>Rounds<input id="f-rounds" type="number" inputmode="numeric" min="1" max="30" value="6"></label>
+<label>Start time<input id="f-start" type="time" value="10:30"></label><label>Minutes per match<input id="f-mins" type="number" inputmode="numeric" min="5" max="120" value="15"></label></div>
+<p class="err" id="f-err" role="alert" hidden></p><button class="main" id="make">Create matches</button></form></section>
+</main>
+<dialog id="dlg"></dialog>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='padel-session-v1';let S=null;
+// session: {n:title, p:[names], m:[[time,court,a1,a2,b1,b2,scoreA,scoreB]]}; null scores = not played
+const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+function valid(d){try{
+  const p=d.p.slice(0,40).map(x=>String(x).slice(0,24));if(p.length<4)return null;
+  const m=d.m.slice(0,150).map(x=>{const t=x.slice(2,6);if(t.length<4||new Set(t).size<4||!t.every(i=>int(i,0,p.length-1)))throw 0;
+    const ok=int(x[6],0,99)&&int(x[7],0,99);return [String(x[0]).slice(0,15),int(x[1],1,9)?x[1]:1,...t,ok?x[6]:null,ok?x[7]:null]});
+  return {n:String(d.n||'Padel session').slice(0,60),p,m}}catch(e){return null}}
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>{try{return valid(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))))}catch(e){return null}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const played=m=>m[6]!==null;
+function table(){
+  const P=S.p.map(n=>({n,p:0,w:0,d:0,g:0,l:0,all:0}));
+  S.m.forEach(m=>[2,3,4,5].forEach(k=>{const p=P[m[k]];p.all++;if(!played(m))return;const f=k<4?m[6]:m[7],o=k<4?m[7]:m[6];p.p++;p.g+=f;p.l+=o;if(f>o)p.w++;if(f===o)p.d++}));
+  P.forEach(p=>{p.avg=p.p?p.g/p.p:-1;p.wr=p.p?(p.w+p.d/2)/p.p:0;p.df=p.p?(p.g-p.l)/p.p:0});
+  const cmp=(x,y)=>{for(const k of['avg','wr','df'])if(Math.abs(y[k]-x[k])>1e-9)return y[k]-x[k];return 0};
+  P.sort((x,y)=>cmp(x,y)||x.n.localeCompare(y.n));P.forEach((p,i)=>p.rank=i&&!cmp(P[i-1],p)?P[i-1].rank:i+1);return P}
+function schedule(n,courts,rounds,start,mins){
+  const c=Math.min(courts,n>>2),cnt=Array(n).fill(0),last=Array(n).fill(-9),par={},opp={},k=(a,b)=>a<b?a+'-'+b:b+'-'+a,out=[];
+  const mix=a=>{for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+  const [h,mm]=(start||'10:30').split(':').map(Number),clock=x=>String((x/60|0)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+  for(let r=0;r<rounds;r++){
+    const on=mix([...Array(n).keys()]).sort((a,b)=>cnt[a]-cnt[b]||last[a]-last[b]).slice(0,c*4);let best=null,bc=1e9;
+    for(let t=0;t<600;t++){mix(on);let cost=0;for(let i=0;i<on.length;i+=4){const [a,b,d,e]=on.slice(i,i+4);cost+=10*((par[k(a,b)]||0)**2+(par[k(d,e)]||0)**2);for(const q of[[a,d],[a,e],[b,d],[b,e]])cost+=(opp[k(...q)]||0)**2}if(cost<bc){bc=cost;best=[...on]}}
+    const s=h*60+mm+r*mins,time=clock(s)+'–'+clock(s+mins);
+    for(let i=0;i<c;i++){const g=best.slice(i*4,i*4+4),[a,b,d,e]=g;out.push([time,i+1,...g,null,null]);g.forEach(x=>{cnt[x]++;last[x]=r});for(const q of[[a,b],[d,e]])par[k(...q)]=(par[k(...q)]||0)+1;for(const q of[[a,d],[a,e],[b,d],[b,e]])opp[k(...q)]=(opp[k(...q)]||0)+1}}
+  return out}
+function draw(){
+  if(!S){$('lead').textContent='Add your players to start';return}
+  $('title').textContent=S.n;
+  $('list').innerHTML=S.m.map((m,i)=>`<div class="match"><div class="top"><span>${esc(m[0])}${m[0]?', c':'C'}ourt ${m[1]}</span><div>${played(m)?`<button class="link" data-i="${i}" data-k="clear">Clear</button>`:''}<button class="link" data-i="${i}" data-k="edit">Edit</button></div></div><div class="court">${[0,1].map(j=>{const a=esc(S.p[m[2+j*2]]),b=esc(S.p[m[3+j*2]]);return `<div class="side"><div class="names"><span>${a}</span><span>${b}</span></div><div class="step"><button data-i="${i}" data-k="${j}" data-d="-1" aria-label="Minus one, ${a} and ${b}">−</button><output>${m[6+j]??'–'}</output><button class="plus" data-i="${i}" data-k="${j}" data-d="1" aria-label="Plus one, ${a} and ${b}">+</button></div></div>`}).join('')}</div></div>`).join('');
+  const T=table(),done=S.m.filter(played).length,max=Math.max(1,...T.map(p=>p.avg)),al=T.map(p=>p.all),lo=Math.min(...al),hi=Math.max(...al);
+  $('count').textContent=lo===hi?`Everyone plays ${lo} match${lo===1?'':'es'}.`:`Players have ${lo} to ${hi} matches, so ranking uses averages.`;
+  $('rows').innerHTML=T.map(p=>`<div class="row ${p.p&&p.rank===1?'first':''}"><b>${p.p?p.rank:''}</b><b>${esc(p.n)}</b><div class="track"><div class="fill" style="width:${p.p?p.avg/max*100:0}%"></div></div><b class="val">${p.p?p.avg.toFixed(2):'–'}</b><div class="sub">${p.p} of ${p.all} played${p.p?`, ${p.w} won${p.d?`, ${p.d} drawn`:''}`:''}</div></div>`).join('');
+  const top=T.filter(p=>p.p&&p.rank===1).map(p=>p.n).join(' and ');
+  $('lead').textContent=!done?'No scores yet':done===S.m.length?'Winner: '+top:`Leading after ${done} of ${S.m.length}: ${top}`}
+function view(v){if(!S)v='setup';for(const x of['scores','board','setup']){$(x).hidden=x!==v;$('t-'+x).setAttribute('aria-pressed',x===v)}scrollTo(0,0)}
+for(const x of['scores','board','setup'])$('t-'+x).onclick=()=>view(x);
+const dlg=$('dlg'),ask=(h,btns)=>new Promise(r=>{dlg.innerHTML=h+`<div class="acts">${btns.map(([v,t],i)=>`<button value="${v}" class="${i?'':'main'}">${t}</button>`).join('')}</div>`;dlg.oncancel=()=>r('');dlg.querySelectorAll('.acts button').forEach(b=>b.onclick=()=>{r(b.value);dlg.close()});dlg.showModal()});
+async function edit(i){
+  const add=i<0,m=add?['',1,0,1,2,3,null,null]:S.m[i],opt=v=>S.p.map((n,k)=>`<option value="${k}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
+  let msg='',cur=[...m];
+  for(;;){const v=await ask(`<h2>${add?'Add':'Edit'} match</h2>${msg?`<p class="err" role="alert">${msg}</p>`:''}<form onsubmit="return false"><div class="two"><label>Time<input id="e-t" maxlength="15" value="${esc(cur[0])}"></label><label>Court<input id="e-c" type="number" inputmode="numeric" min="1" max="9" value="${cur[1]}"></label>${['Team 1','Partner','Team 2','Partner'].map((t,k)=>`<label>${t}<select id="e-${k}">${opt(cur[2+k])}</select></label>`).join('')}</div></form>`,[['ok','Save'],...(add?[]:[['del','Delete match']]),['','Cancel']]);
+    if(!v)return;
+    if(v==='del'){S.m.splice(i,1);break}
+    cur=[$('e-t').value.trim(),Math.min(9,Math.max(1,parseInt($('e-c').value)||1)),...[0,1,2,3].map(k=>+$('e-'+k).value),m[6],m[7]];
+    if(new Set(cur.slice(2,6)).size<4){msg='Pick four different players.';continue}
+    if(add)S.m.push(cur);else S.m[i]=cur;break}
+  save();draw()}
+$('add').onclick=()=>edit(-1);
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,k=b.dataset.k,m=S.m[i];
+  if(k==='edit')return edit(i);
+  if(k==='clear')m[6]=m[7]=null;else{if(!played(m))m[6]=m[7]=0;m[6+ +k]=Math.min(99,Math.max(0,m[6+ +k]+ +b.dataset.d))}
+  const d=b.dataset.d;save();draw();$('list').querySelector(d?`[data-i="${i}"][data-k="${k}"][data-d="${d}"]`:`[data-i="${i}"][data-k="edit"]`)?.focus({preventScroll:true})};
+$('reset').onclick=async()=>{if(await ask('<h2>Clear all scores?</h2><p class="note">The matches stay. The scores can’t be recovered.</p>',[['y','Clear scores'],['','Cancel']])){S.m.forEach(m=>m[6]=m[7]=null);save();draw()}};
+$('form').onsubmit=async e=>{e.preventDefault();const p=$('f-players').value.split(/[\n,]/).map(x=>x.trim().slice(0,24)).filter(Boolean),er=$('f-err');
+  const bad=p.length<4?'Add at least 4 players.':p.length>40?'Up to 40 players.':new Set(p.map(x=>x.toLowerCase())).size<p.length?'Two players have the same name. Add an initial.':'';
+  er.hidden=!bad;er.textContent=bad;if(bad)return;
+  if(S&&S.m.some(played)&&!await ask('<h2>Replace the current session?</h2><p class="note">Its scores will be removed from this phone.</p>',[['y','Replace it'],['','Cancel']]))return;
+  const lim=(i,lo,hi,d)=>Math.min(hi,Math.max(lo,parseInt($(i).value)||d));
+  S={n:$('f-name').value.trim()||'Padel session',p,m:schedule(p.length,+$('f-courts').value,lim('f-rounds',1,30,6),$('f-start').value,lim('f-mins',5,120,15))};save();draw();view('scores')};
+document.querySelectorAll('.share').forEach(b=>b.onclick=async()=>{
+  const url=location.href.split('#')[0]+'#s='+enc(S),T=table().filter(p=>p.p),text=S.n+(T.length?'\n'+T.map(p=>`${p.rank}. ${p.n}: ${p.avg.toFixed(2)}`).join('\n'):'');
+  if(navigator.share){try{await navigator.share({title:S.n,text,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+'\n'+url);const t=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=t,1800)}
+  catch(e){await ask(`<h2>Copy this link</h2><textarea rows="6" readonly>${esc(url)}</textarea>`,[['','Close']])}});
+async function incoming(){
+  if(!location.hash.startsWith('#s='))return;const d=dec(location.hash.slice(3));history.replaceState(null,'',location.pathname+location.search);
+  if(!d){if(!dlg.open)await ask('<h2>That link is incomplete</h2><p class="note">Ask for it to be sent again.</p>',[['','Close']]);return}
+  if(S&&JSON.stringify(S)!==JSON.stringify(d)&&!await ask(`<h2>Open shared scores?</h2><p class="note">“${esc(d.n)}” will replace the session on this phone.</p>`,[['y','Open shared scores'],['','Keep mine']]))return;
+  S=d;save();draw();view(d.m.some(played)?'board':'scores')}
+try{S=valid(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+draw();view('scores');incoming();addEventListener('hashchange',incoming);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script></body></html>
